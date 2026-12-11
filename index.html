@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AVM Walkability Index</title>
+<meta name="claude:search" content="A tool that scores how walkable the area around a shopping mall (AVM) is. Upload OpenStreetMap GeoJSON exports of streets, trees and amenities and get a 0 to 100 index with domain scores for pedestrian infrastructure, street network, green space, transit and parking, street furniture, civic places and daily-needs destinations. Similar to a walk score calculator.">
+<style>
+:root{--bg:#f2f4f5;--ink:#17232e;--mut:#5b6872;--card:#fff;--line:#d5dade;--road:#2b3640;--stripe:#f2f4f5;--acc:#0b7a6b;--warn:#a45a00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171d;--ink:#e8edf0;--mut:#9aa8b2;--card:#18222a;--line:#2b3943;--road:#0a0f13;--stripe:#e8edf0;--acc:#3ec9b4;--warn:#e0a24a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10171d;--ink:#e8edf0;--mut:#9aa8b2;--card:#18222a;--line:#2b3943;--road:#0a0f13;--stripe:#e8edf0;--acc:#3ec9b4;--warn:#e0a24a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.1;margin:0 0 6px;letter-spacing:-.02em}
+.sub{color:var(--mut);margin:0 0 22px;max-width:60ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:18px}
+#drop{border:2px dashed var(--line);border-radius:8px;padding:22px;text-align:center;cursor:pointer;color:var(--mut)}
+#drop:hover,#drop.on,#drop:focus-visible{border-color:var(--acc);outline:none;color:var(--ink)}
+#files{margin:10px 0 0;padding:0;list-style:none;color:var(--mut);font-size:13px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+label{display:block;font-size:13px;color:var(--mut)}input[type=text],input[type=number]{width:100%;padding:8px 10px;margin-top:3px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+button{margin-top:16px;padding:10px 20px;border:0;border-radius:6px;background:var(--acc);color:#fff;font:600 15px inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.hint{font-size:12.5px;color:var(--mut);margin:8px 0 0}
+#msg{color:var(--warn);font-size:14px;margin-top:10px}
+.hero{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.big{font-size:clamp(56px,14vw,96px);font-weight:700;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.band{font-size:20px;font-weight:600}
+.zebra{height:34px;margin:14px 0 4px;border-radius:4px;background:repeating-linear-gradient(90deg,var(--stripe) 0 14px,transparent 14px 28px),var(--road);position:relative;overflow:hidden}
+.zebra i{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(90deg,var(--acc) 0 14px,transparent 14px 28px)}
+.scale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut)}
+.dom{display:grid;grid-template-columns:minmax(120px,230px) 1fr 48px;gap:10px;align-items:center;margin:9px 0}
+.bar{height:14px;background:var(--bg);border:1px solid var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.dom b{text-align:right;font-variant-numeric:tabular-nums}.dom span small{color:var(--mut)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}td:nth-child(n+2),th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+tr.d td{font-weight:600;background:var(--bg)}
+.theme{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;margin:0;padding:6px 10px;background:transparent;color:var(--mut);border:1px solid var(--line);font-weight:400;font-size:13px}
+h2{font-size:18px;margin:0 0 6px}.note{font-size:13px;color:var(--mut)}.hide{display:none}
+@media(max-width:520px){.dom{grid-template-columns:1fr 48px}.dom .bar{grid-column:1/3;order:3}}
+</style></head><body>
+<button class="theme" id="th" type="button">Dark / light</button>
+<main>
+<h1>How walkable is the area around an AVM?</h1>
+<p class="sub">Upload the OpenStreetMap GeoJSON files for one shopping centre (streets, trees, amenities). Everything is calculated in your browser; nothing is uploaded to a server.</p>
+<section class="panel">
+<div id="drop" tabindex="0" role="button" aria-label="Choose GeoJSON files">Drop GeoJSON files here, or select them<input id="fi" type="file" accept=".geojson,.json" multiple class="hide"></div>
+<ul id="files"></ul>
+<div class="row">
+<label>AVM name<input type="text" id="nm" placeholder="e.g. Biz Cevahir"></label>
+<label>Latitude (optional)<input type="number" step="any" id="la" placeholder="auto"></label>
+<label>Longitude (optional)<input type="number" step="any" id="lo" placeholder="auto"></label>
+<label>Radius (m)<input type="number" id="ra" value="600" min="200" max="2000"></label></div>
+<p class="hint">Leave latitude and longitude empty to use the middle of the street network. Use the same radius for every AVM you compare.</p>
+<button id="go" type="button" disabled>Measure walkability</button><div id="msg" role="status"></div>
+</section>
+<div id="out" class="hide">
+<section class="panel"><div class="hero"><div class="big" id="awi"></div><div><div class="band" id="band"></div><div class="note" id="who"></div></div></div>
+<div class="zebra" aria-hidden="true"><i id="zb"></i></div><div class="scale"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div></section>
+<section class="panel"><h2>Domain scores</h2><div id="doms"></div></section>
+<section class="panel"><h2>Every metric</h2><div class="tw"><table><thead><tr><th>Metric</th><th>Raw value</th><th>Score</th><th>Weight</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p class="note" id="dg"></p></section>
+<section class="panel"><h2>Read this before comparing AVMs</h2>
+<p class="note">Targets and weights are the analyst’s judgement, not a validated standard. OpenStreetMap often under-maps sidewalks, trees and street furniture, so a low score can reflect missing data. Transit is under-counted if bus stops were not in the export. Use the same radius and the same data export for every AVM.</p></section>
+</div></main>
+<script>
+const ST=new Set("motorway trunk primary secondary tertiary unclassified residential living_street service motorway_link trunk_link primary_link secondary_link tertiary_link".split(" "));
+const ART=new Set("trunk primary secondary trunk_link primary_link secondary_link".split(" "));
+const PED=new Set(["footway","pedestrian","steps","path"]);
+const SWS=new Set("primary secondary tertiary unclassified residential living_street".split(" "));
+const PM={};const add=(d,k,v)=>v.split(" ").forEach(x=>PM[k+"="+x]=[d,x]);
+add("green","leisure","park playground sports_centre fitness_centre pitch garden recreation_ground fitness_station dog_park track");
+add("transit","amenity","bus_station ticket_validator ferry_terminal");add("transit","highway","bus_stop");
+add("transit","public_transport","platform stop_position station");add("transit","railway","station subway_entrance tram_stop halt");
+add("micro","amenity","bicycle_parking bicycle_rental taxi");add("parking","amenity","parking parking_entrance");
+add("furn","amenity","bench waste_basket shelter drinking_water fountain toilets recycling waste_disposal");add("furn","highway","street_lamp");
+add("civic","amenity","place_of_worship townhall police fire_station library post_office community_centre school kindergarten childcare university college courthouse clinic hospital doctors social_facility theatre arts_centre conference_centre public_bath");
+add("dest","amenity","cafe restaurant fast_food food_court ice_cream bar pub bank atm marketplace pharmacy bakery");
+add("dest","shop","supermarket convenience bakery greengrocer butcher clothes mall department_store kiosk");
+const FW={bench:1,waste_basket:.5,shelter:1,drinking_water:1,fountain:.5,toilets:1.5,recycling:.5,street_lamp:.25};
+const DOM=[["ped","Pedestrian infrastructure",25],["street","Street network and traffic stress",15],["green","Green and recreation",15],["mob","Mobility and parking",15],["furn","Street furniture and sanitation",10],["civic","Civic, public and religious",10],["dest","Daily-needs destinations",10]];
+const H=Math.hypot,cl=x=>Math.max(0,Math.min(1,x)),lin=(v,t)=>cl(v/t),nr=(d,lo,hi)=>d==null?0:cl(1-(d-lo)/(hi-lo));
+const cen=r=>[r.reduce((s,q)=>s+q[0],0)/r.length,r.reduce((s,q)=>s+q[1],0)/r.length];
+const area=r=>Math.abs(r.reduce((s,q,i)=>{const n=r[(i+1)%r.length];return s+q[0]*n[1]-n[0]*q[1]},0))/2;
+const dseg=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;if(!L)return H(p[0]-a[0],p[1]-a[1]);const t=cl(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L);return H(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
+function autoCenter(F){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const f of F){const p=f.properties||{},g=f.geometry;if(g&&g.type=="LineString"&&ST.has(p.highway))for(const c of g.coordinates){x0=Math.min(x0,c[0]);x1=Math.max(x1,c[0]);y0=Math.min(y0,c[1]);y1=Math.max(y1,c[1])}}return x0>x1?null:[(y0+y1)/2,(x0+x1)/2]}
+function compute(F,lat0,lon0,R){
+const kx=111320*Math.cos(lat0*Math.PI/180),ky=110574,P=c=>[(c[0]-lon0)*kx,(c[1]-lat0)*ky];
+const S=[],Pd=[],cr=[],sg=[],tr=[],po=[],seen=new Set();let pedA=0;
+for(const f of F){const p=f.properties||{},g=f.geometry;if(!g)continue;const hw=p.highway,t=g.type;
+ if(t=="LineString"&&hw){const pts=g.coordinates.map(P);
+  if(ST.has(hw))S.push([hw,p,pts]);
+  else if(p.footway=="crossing"||hw=="crossing"){const m=pts[pts.length>>1];if(H(...m)<=R)cr.push([null,m])}
+  else if(PED.has(hw))Pd.push([hw,p,pts]);continue}
+ if(t=="Polygon"&&hw=="pedestrian"){const r=g.coordinates[0].map(P);if(H(...cen(r))<=R)pedA+=area(r);continue}
+ let xy;if(t=="Point")xy=P(g.coordinates);else if(t=="Polygon")xy=cen(g.coordinates[0].map(P));else continue;
+ const d=H(...xy);if(d>R)continue;
+ if(hw=="crossing"){cr.push([p.crossing,xy]);continue}
+ if(hw=="traffic_signals"){sg.push(xy);continue}
+ if(p.natural=="tree"){tr.push(xy);continue}
+ for(const k of["amenity","leisure","shop","public_transport","railway","highway"]){const m=PM[k+"="+p[k]];if(m){const sub=m[1]=="waste_disposal"?"waste_basket":m[1],nm=p.name;if(nm&&seen.has(sub+"|"+nm))break;if(nm)seen.add(sub+"|"+nm);po.push({dom:m[0],sub,xy,d,w:1-.5*d/R});break}}}
+const segs=a=>{const o=[];for(const[hw,p,pts]of a)for(let i=0;i<pts.length-1;i++){const A=pts[i],B=pts[i+1];if(H((A[0]+B[0])/2,(A[1]+B[1])/2)<=R)o.push({hw,p,a:A,b:B,L:H(B[0]-A[0],B[1]-A[1])})}return o};
+const ss=segs(S),ps=segs(Pd),sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+const stKm=sum(ss.filter(s=>s.hw!="motorway"),s=>s.L)/1e3,arKm=sum(ss.filter(s=>ART.has(s.hw)),s=>s.L)/1e3;
+const pdKm=(sum(ps.filter(s=>s.p.footway!="crossing"),s=>s.L)+pedA/8)/1e3,A=Math.PI*(R/1e3)**2;
+const foot=ps.filter(s=>s.hw=="footway"&&s.p.footway!="crossing");
+const side=(q,d)=>foot.some(s=>{if(dseg(q,s.a,s.b)>7)return false;const vx=s.b[0]-s.a[0],vy=s.b[1]-s.a[1],l=H(vx,vy)||1;return Math.abs(vx*d[0]+vy*d[1])/l>=.87});
+let cov=0,tot=0;
+for(const s of ss){if(!SWS.has(s.hw)||s.L<1)continue;tot+=2*s.L;if(s.hw=="living_street"){cov+=2*s.L;continue}
+ const p=s.p,tg=[p["sidewalk:both"],p.sidewalk],no=tg.includes("no")||tg.includes("none"),both=tg.includes("both")||tg.includes("yes");
+ let l=!no&&(["yes","separate"].includes(p["sidewalk:left"])||both),r=!no&&(["yes","separate"].includes(p["sidewalk:right"])||both);
+ const dv=[(s.b[0]-s.a[0])/s.L,(s.b[1]-s.a[1])/s.L],nv=[-dv[1],dv[0]],m=[(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2];
+ if(!l)l=side([m[0]+8*nv[0],m[1]+8*nv[1]],dv);if(!r)r=side([m[0]-8*nv[0],m[1]-8*nv[1]],dv);cov+=s.L*(l+r)}
+const cnt=new Map();for(const[hw,p,pts]of S){if(["motorway","motorway_link","service"].includes(hw))continue;pts.forEach((q,i)=>{const k=Math.round(q[0]*10)+","+Math.round(q[1]*10);cnt.set(k,(cnt.get(k)||0)+(i>0&&i<pts.length-1?2:1))})}
+let nInt=0;for(const[k,v]of cnt){if(v>=3){const[x,y]=k.split(",").map(Number);if(H(x/10,y/10)<=R)nInt++}}
+const ctrl=cr.filter(([k,xy])=>k=="traffic_signals"||sg.some(s=>H(xy[0]-s[0],xy[1]-s[1])<15)).length;
+const walk=[...ss.filter(s=>s.hw!="motorway"),...ps],sTr=tr.filter(t=>walk.some(s=>dseg(t,s.a,s.b)<=20)).length;
+const dm=d=>po.filter(x=>x.dom==d),ws=a=>sum(a,x=>x.w),ty=a=>new Set(a.map(x=>x.sub)).size;
+const gp=dm("green"),nearPark=Math.min(...gp.filter(x=>["park","garden","recreation_ground","playground"].includes(x.sub)).map(x=>x.d));
+const cls=[];for(const x of dm("transit").sort((a,b)=>a.d-b.d))if(!cls.some(c=>H(x.xy[0]-c.xy[0],x.xy[1]-c.xy[1])<50))cls.push(x);
+const cyc=sum(ss.filter(s=>Object.entries(s.p).some(([k,v])=>k.startsWith("cycleway")&&v!="no"&&v!="none")),s=>s.L)/1e3;
+const mic=dm("micro").length+2*cyc,pk=ws(dm("parking").filter(x=>x.sub=="parking")),fu=dm("furn"),fw=sum(fu,x=>(FW[x.sub]??.5)*x.w);
+const ci=dm("civic"),de=dm("dest"),nn=v=>Number.isFinite(v)?v:null,has=stKm>0;
+const arSh=has?arKm/stKm:null,crK=arKm?cr.length/arKm:null,ppr=has?pdKm/stKm:null,tpk=has&&tr.length?sTr/stKm:null;
+const M={
+ped:[["Sidewalk coverage (share of street sides)",tot?cov/tot:null,tot?lin(cov/tot,.9):null,.45],
+ ["Marked crossings per km of arterial road",crK,crK==null?null:lin(crK,6),.2625],
+ ["Share of crossings that are signal-controlled",cr.length?ctrl/cr.length:null,cr.length?ctrl/cr.length:null,.0875],
+ ["Footway and pedestrian-way km per street km",ppr,has?lin(ppr,.5):null,.2]],
+street:[["Street intersections per km²",nInt/A,lin(nInt/A,100),.5],["Arterial share of street length (lower is better)",arSh,has?1-lin(arSh,.4):null,.5]],
+green:[["Street trees per km of street",tpk,tpk==null?null:lin(tpk,50),.4],["Distance-weighted parks, playgrounds, sports",ws(gp),lin(ws(gp),6),.3],["Distance to nearest park or playground (m)",nn(nearPark),nr(nn(nearPark),150,800),.3]],
+mob:[["Distance to nearest transit stop (m)",cls.length?cls[0].d:null,nr(cls.length?cls[0].d:null,150,600),.35],["Distance-weighted transit stops",ws(cls),lin(ws(cls),5),.3],["Micromobility (bike parking, taxi, cycleway)",mic,lin(mic,3),.15],["Distance-weighted parking facilities",pk,lin(pk,3),.2]],
+furn:[["Weighted furniture items per street km",has?fw/stKm:null,has?lin(fw/stKm,10):null,.7],["Furniture variety (types present)",ty(fu),lin(ty(fu),6),.3]],
+civic:[["Civic types present",ty(ci),lin(ty(ci),6),.5],["Distance-weighted civic facilities",ws(ci),lin(ws(ci),10),.5]],
+dest:[["Food, retail and finance types present",ty(de),lin(ty(de),5),.5],["Distance-weighted destinations",ws(de),lin(ws(de),20),.5]]};
+let aw=0,at=0;const dsc={};
+for(const[k,,w]of DOM){let s=0,t=0;for(const r of M[k])if(r[2]!=null){s+=r[2]*r[3];t+=r[3]}dsc[k]=t?s/t:null;if(t){aw+=dsc[k]*w;at+=w}}
+return{M,dsc,awi:at?100*aw/at:null,diag:{stKm,arKm,pdKm,A,nInt,cross:cr.length,trees:tr.length,pois:po.length,transit:cls.length}}}
+const $=s=>document.querySelector(s),DN=Object.fromEntries(DOM.map(d=>[d[0],d]));
+let feats=[];
+$("#th").onclick=()=>{const r=document.documentElement,d=getComputedStyle(r).colorScheme=="dark";r.dataset.theme=d?"light":"dark"};
+const drop=$("#drop"),fi=$("#fi");
+drop.onclick=()=>fi.click();drop.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();fi.click()}};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add("on")};drop.ondragleave=()=>drop.classList.remove("on");
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove("on");load(e.dataTransfer.files)};fi.onchange=()=>load(fi.files);
+async function load(fl){feats=[];const seen=new Set(),ul=$("#files");ul.innerHTML="";$("#msg").textContent="";
+for(const f of fl){const li=document.createElement("li");try{const j=JSON.parse(await f.text());const a=j.features||(j.type=="Feature"?[j]:[]);let n=0;
+for(const x of a){const i=x.properties&&x.properties["@id"];if(i&&seen.has(i))continue;seen.add(i);feats.push(x);n++}li.textContent=f.name+": "+n+" features"+(n?"":" (empty file)")}catch(e){li.textContent=f.name+": could not read as GeoJSON"}ul.appendChild(li)}
+$("#go").disabled=!feats.length}
+const fmt=(v,u)=>v==null?"n/a":(u=="m"||Math.abs(v)>=100)?Math.round(v).toLocaleString("en"):(+v.toFixed(2)).toString();
+$("#go").onclick=()=>{const msg=$("#msg");msg.textContent="";let la=parseFloat($("#la").value),lo=parseFloat($("#lo").value);const R=parseFloat($("#ra").value)||600;
+if(isNaN(la)||isNaN(lo)){const c=autoCenter(feats);if(!c){msg.textContent="No street network found in these files. Enter the AVM’s latitude and longitude, or add a file with streets.";return}[la,lo]=c}
+const r=compute(feats,la,lo,R),b=v=>v>=80?"Excellent":v>=60?"Good":v>=40?"Moderate":v>=20?"Poor":"Car-dependent";
+$("#out").classList.remove("hide");$("#awi").textContent=r.awi.toFixed(1);$("#band").textContent=b(r.awi);
+$("#who").textContent=($("#nm").value||"This AVM")+" · centre "+la.toFixed(5)+", "+lo.toFixed(5)+" · radius "+R+" m";$("#zb").style.width=r.awi+"%";
+$("#doms").innerHTML=DOM.map(([k,n,w])=>{const s=r.dsc[k];return`<div class="dom"><span>${n} <small>(weight ${w})</small></span><div class="bar"><i style="width:${s==null?0:s*100}%"></i></div><b>${s==null?"n/a":(s*100).toFixed(0)}</b></div>`}).join("");
+$("#tb").innerHTML=DOM.map(([k,n])=>`<tr class="d"><td>${n}</td><td></td><td>${r.dsc[k]==null?"n/a":(r.dsc[k]*100).toFixed(1)}</td><td></td></tr>`+r.M[k].map(m=>`<tr><td>${m[0]}</td><td>${fmt(m[1],/\(m\)/.test(m[0])?"m":"")}</td><td>${m[2]==null?"n/a":(m[2]*100).toFixed(1)}</td><td>${m[3]}</td></tr>`).join("")).join("");
+const d=r.diag,w=[];if(!d.trees)w.push("No trees found, so the street-tree metric was skipped.");if(!d.transit)w.push("No transit stops found; the transit scores are 0.");
+$("#dg").textContent=`Street ${d.stKm.toFixed(1)} km · arterial ${d.arKm.toFixed(1)} km · footways ${d.pdKm.toFixed(2)} km · intersections ${d.nInt} · crossings ${d.cross} · trees ${d.trees} · places ${d.pois}. `+w.join(" ");
+$("#out").scrollIntoView({behavior:"smooth"})};
+</script></body></html>
