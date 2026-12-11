@@ -37,30 +37,37 @@ tr.d td{font-weight:600;background:var(--bg)}
 .theme{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;margin:0;padding:6px 10px;background:transparent;color:var(--mut);border:1px solid var(--line);font-weight:400;font-size:13px}
 h2{font-size:18px;margin:0 0 6px}.note{font-size:13px;color:var(--mut)}.hide{display:none}
 @media(max-width:520px){.dom{grid-template-columns:1fr 48px}.dom .bar{grid-column:1/3;order:3}}
+
+.mh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.mh label{display:inline;margin-right:10px}
+.sm{margin:0;padding:6px 12px;font-size:13px}.mapw{position:relative;height:440px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card);touch-action:none}
+canvas{width:100%;height:100%;display:block;cursor:grab}canvas:active{cursor:grabbing}
+.zm{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:4px}.zm button{margin:0;padding:0;width:34px;height:34px;font-size:20px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.attr{position:absolute;right:6px;bottom:4px;font-size:11px;background:rgba(255,255,255,.8);color:#222;padding:1px 5px;border-radius:3px}
+#chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chip{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:20px;padding:4px 6px 4px 10px;font-size:13.5px;background:var(--bg);cursor:pointer}
+.chip i{width:12px;height:12px;border-radius:50%;display:inline-block}.chip button{margin:0;padding:0 7px;background:transparent;color:var(--mut);font-size:16px;line-height:1.4}
+#cmp th:first-child,#cmp td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}#cmp td.best{font-weight:700;color:var(--acc)}#cmp tr.t td{font-size:17px;font-weight:700}
+details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer;font-weight:600}
 </style></head><body>
 <button class="theme" id="th" type="button">Dark / light</button>
 <main>
-<h1>How walkable is the area around an AVM?</h1>
-<p class="sub">Upload the OpenStreetMap GeoJSON files for one shopping centre (streets, trees, amenities). Everything is calculated in your browser; nothing is uploaded to a server.</p>
-<section class="panel">
-<div id="drop" tabindex="0" role="button" aria-label="Choose GeoJSON files">Drop GeoJSON files here, or select them<input id="fi" type="file" accept=".geojson,.json" multiple class="hide"></div>
+<h1>Compare how walkable the areas around AVMs are</h1>
+<p class="sub">Add three or more shopping centres, each with its OpenStreetMap GeoJSON files. The map and the table show every AVM’s walkability index side by side. Everything is calculated in your browser; nothing is uploaded to a server.</p>
+<section class="panel"><h2>Add an AVM</h2>
+<div id="drop" tabindex="0" role="button" aria-label="Choose GeoJSON files">Drop this AVM’s GeoJSON files here, or select them<input id="fi" type="file" accept=".geojson,.json" multiple class="hide"></div>
 <ul id="files"></ul>
-<div class="row">
-<label>AVM name<input type="text" id="nm" placeholder="e.g. Biz Cevahir"></label>
+<div class="row"><label>AVM name<input type="text" id="nm" placeholder="e.g. Biz Cevahir"></label>
 <label>Latitude (optional)<input type="number" step="any" id="la" placeholder="auto"></label>
 <label>Longitude (optional)<input type="number" step="any" id="lo" placeholder="auto"></label>
-<label>Radius (m)<input type="number" id="ra" value="600" min="200" max="2000"></label></div>
-<p class="hint">Leave latitude and longitude empty to use the middle of the street network. Use the same radius for every AVM you compare.</p>
-<button id="go" type="button" disabled>Measure walkability</button><div id="msg" role="status"></div>
-</section>
-<div id="out" class="hide">
-<section class="panel"><div class="hero"><div class="big" id="awi"></div><div><div class="band" id="band"></div><div class="note" id="who"></div></div></div>
-<div class="zebra" aria-hidden="true"><i id="zb"></i></div><div class="scale"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div></section>
-<section class="panel"><h2>Domain scores</h2><div id="doms"></div></section>
-<section class="panel"><h2>Every metric</h2><div class="tw"><table><thead><tr><th>Metric</th><th>Raw value</th><th>Score</th><th>Weight</th></tr></thead><tbody id="tb"></tbody></table></div>
-<p class="note" id="dg"></p></section>
-<section class="panel"><h2>Read this before comparing AVMs</h2>
-<p class="note">Targets and weights are the analyst’s judgement, not a validated standard. OpenStreetMap often under-maps sidewalks, trees and street furniture, so a low score can reflect missing data. Transit is under-counted if bus stops were not in the export. Use the same radius and the same data export for every AVM.</p></section>
+<label>Radius for all AVMs (m)<input type="number" id="ra" value="600" min="200" max="2000"></label></div>
+<p class="hint">Leave latitude and longitude empty to use the middle of the street network. Every AVM is measured with the same radius so the scores can be compared.</p>
+<button id="go" type="button" disabled>Add AVM</button><div id="msg" role="status"></div><p class="hint" id="cnt"></p></section>
+<div id="res" class="hide">
+<section class="panel"><div class="mh"><h2>Map</h2><div><label><input type="checkbox" id="tl" checked> Base map</label><button class="sm" id="fit" type="button">Fit all</button></div></div>
+<div class="mapw"><canvas id="cv"></canvas><div class="zm"><button id="zi" type="button" aria-label="Zoom in">+</button><button id="zo" type="button" aria-label="Zoom out">−</button></div><div class="attr">Map data © OpenStreetMap contributors</div></div>
+<div id="chips"></div></section>
+<section class="panel"><h2>Comparison</h2><div class="tw"><table id="cmp"></table></div><p class="note">Bold green marks the highest value in each row.</p></section>
+<section class="panel"><h2>Metric detail</h2><div id="det"></div></section>
+<section class="panel"><h2>Read this before comparing AVMs</h2><p class="note">Targets and weights are the analyst’s judgement, not a validated standard. OpenStreetMap often under-maps sidewalks, trees and street furniture, so a low score can reflect missing data. Transit is under-counted if bus stops were not in the export. Use the same radius and the same kind of data export for every AVM. Map data © OpenStreetMap contributors.</p></section>
 </div></main>
 <script>
 const ST=new Set("motorway trunk primary secondary tertiary unclassified residential living_street service motorway_link trunk_link primary_link secondary_link tertiary_link".split(" "));
@@ -135,26 +142,62 @@ dest:[["Food, retail and finance types present",ty(de),lin(ty(de),5),.5],["Dista
 let aw=0,at=0;const dsc={};
 for(const[k,,w]of DOM){let s=0,t=0;for(const r of M[k])if(r[2]!=null){s+=r[2]*r[3];t+=r[3]}dsc[k]=t?s/t:null;if(t){aw+=dsc[k]*w;at+=w}}
 return{M,dsc,awi:at?100*aw/at:null,diag:{stKm,arKm,pdKm,A,nInt,cross:cr.length,trees:tr.length,pois:po.length,transit:cls.length}}}
-const $=s=>document.querySelector(s),DN=Object.fromEntries(DOM.map(d=>[d[0],d]));
-let feats=[];
-$("#th").onclick=()=>{const r=document.documentElement,d=getComputedStyle(r).colorScheme=="dark";r.dataset.theme=d?"light":"dark"};
-const drop=$("#drop"),fi=$("#fi");
-drop.onclick=()=>fi.click();drop.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();fi.click()}};
+
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const BANDS=[[80,"Excellent","#1a9850"],[60,"Good","#66bd63"],[40,"Moderate","#e0b100"],[20,"Poor","#e67e22"],[0,"Car-dependent","#c0392b"]],band=v=>BANDS.find(b=>v>=b[0]);
+let feats=[],places=[],V={wx:.5,wy:.5,s:512},TC={},W=0,Hh=0,ctx,dpr=1;
+const mer=(lo,la)=>{const f=la*Math.PI/180;return[(lo+180)/360,(1-Math.log(Math.tan(f)+1/Math.cos(f))/Math.PI)/2]};
+$("#th").onclick=()=>{const r=document.documentElement;r.dataset.theme=getComputedStyle(r).colorScheme=="dark"?"light":"dark";draw()};
+const drop=$("#drop"),fi=$("#fi");drop.onclick=()=>fi.click();drop.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();fi.click()}};
 drop.ondragover=e=>{e.preventDefault();drop.classList.add("on")};drop.ondragleave=()=>drop.classList.remove("on");
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove("on");load(e.dataTransfer.files)};fi.onchange=()=>load(fi.files);
 async function load(fl){feats=[];const seen=new Set(),ul=$("#files");ul.innerHTML="";$("#msg").textContent="";
-for(const f of fl){const li=document.createElement("li");try{const j=JSON.parse(await f.text());const a=j.features||(j.type=="Feature"?[j]:[]);let n=0;
+for(const f of fl){const li=document.createElement("li");try{const j=JSON.parse(await f.text()),a=j.features||(j.type=="Feature"?[j]:[]);let n=0;
 for(const x of a){const i=x.properties&&x.properties["@id"];if(i&&seen.has(i))continue;seen.add(i);feats.push(x);n++}li.textContent=f.name+": "+n+" features"+(n?"":" (empty file)")}catch(e){li.textContent=f.name+": could not read as GeoJSON"}ul.appendChild(li)}
 $("#go").disabled=!feats.length}
-const fmt=(v,u)=>v==null?"n/a":(u=="m"||Math.abs(v)>=100)?Math.round(v).toLocaleString("en"):(+v.toFixed(2)).toString();
-$("#go").onclick=()=>{const msg=$("#msg");msg.textContent="";let la=parseFloat($("#la").value),lo=parseFloat($("#lo").value);const R=parseFloat($("#ra").value)||600;
-if(isNaN(la)||isNaN(lo)){const c=autoCenter(feats);if(!c){msg.textContent="No street network found in these files. Enter the AVM’s latitude and longitude, or add a file with streets.";return}[la,lo]=c}
-const r=compute(feats,la,lo,R),b=v=>v>=80?"Excellent":v>=60?"Good":v>=40?"Moderate":v>=20?"Poor":"Car-dependent";
-$("#out").classList.remove("hide");$("#awi").textContent=r.awi.toFixed(1);$("#band").textContent=b(r.awi);
-$("#who").textContent=($("#nm").value||"This AVM")+" · centre "+la.toFixed(5)+", "+lo.toFixed(5)+" · radius "+R+" m";$("#zb").style.width=r.awi+"%";
-$("#doms").innerHTML=DOM.map(([k,n,w])=>{const s=r.dsc[k];return`<div class="dom"><span>${n} <small>(weight ${w})</small></span><div class="bar"><i style="width:${s==null?0:s*100}%"></i></div><b>${s==null?"n/a":(s*100).toFixed(0)}</b></div>`}).join("");
-$("#tb").innerHTML=DOM.map(([k,n])=>`<tr class="d"><td>${n}</td><td></td><td>${r.dsc[k]==null?"n/a":(r.dsc[k]*100).toFixed(1)}</td><td></td></tr>`+r.M[k].map(m=>`<tr><td>${m[0]}</td><td>${fmt(m[1],/\(m\)/.test(m[0])?"m":"")}</td><td>${m[2]==null?"n/a":(m[2]*100).toFixed(1)}</td><td>${m[3]}</td></tr>`).join("")).join("");
-const d=r.diag,w=[];if(!d.trees)w.push("No trees found, so the street-tree metric was skipped.");if(!d.transit)w.push("No transit stops found; the transit scores are 0.");
-$("#dg").textContent=`Street ${d.stKm.toFixed(1)} km · arterial ${d.arKm.toFixed(1)} km · footways ${d.pdKm.toFixed(2)} km · intersections ${d.nInt} · crossings ${d.cross} · trees ${d.trees} · places ${d.pois}. `+w.join(" ");
-$("#out").scrollIntoView({behavior:"smooth"})};
+function mkLines(p,R){const kx=111320*Math.cos(p.la*Math.PI/180),ky=110574,o=[];for(const f of p.feats){const g=f.geometry,h=f.properties&&f.properties.highway;if(!g||g.type!="LineString"||!h)continue;const c=g.coordinates;
+if(!c.some(q=>Math.hypot((q[0]-p.lo)*kx,(q[1]-p.la)*ky)<=R*1.25))continue;o.push({k:ST.has(h)?0:1,p:c.map(q=>mer(q[0],q[1]))})}return o}
+function run(){const R=parseFloat($("#ra").value)||600;for(const p of places){p.R=R;p.r=compute(p.feats,p.la,p.lo,R);p.lines=mkLines(p,R);p.m=mer(p.lo,p.la)}render();draw()}
+$("#go").onclick=()=>{const msg=$("#msg");msg.textContent="";if(places.length>=8){msg.textContent="You can compare up to 8 AVMs. Remove one first.";return}
+let la=parseFloat($("#la").value),lo=parseFloat($("#lo").value);if(isNaN(la)||isNaN(lo)){const c=autoCenter(feats);if(!c){msg.textContent="No street network found in these files. Enter the AVM’s latitude and longitude, or add a file with streets.";return}[la,lo]=c}
+places.push({name:$("#nm").value.trim()||"AVM "+(places.length+1),feats,la,lo});feats=[];$("#files").innerHTML="";["#nm","#la","#lo"].forEach(s=>$(s).value="");fi.value="";$("#go").disabled=true;
+$("#res").classList.remove("hide");setup();run();fit();$("#res").scrollIntoView({behavior:"smooth"})};
+$("#ra").onchange=()=>places.length&&run();
+const fmt=(v,m)=>v==null?"n/a":m||Math.abs(v)>=100?Math.round(v).toLocaleString("en"):(+v.toFixed(2)).toString();
+function render(){const ok=places.length>=3;$("#cnt").textContent=places.length+(places.length==1?" AVM added. ":" AVMs added. ")+(ok?"Comparing all of them on the map and in the table.":"Add at least 3 to compare.");
+const rk=places.map((p,i)=>i).sort((a,b)=>places[b].r.awi-places[a].r.awi);
+$("#chips").innerHTML=rk.map((i,n)=>{const p=places[i],b=band(p.r.awi);return`<div class="chip" data-i="${i}"><i style="background:${b[2]}"></i>#${n+1} ${esc(p.name)} · <b>${p.r.awi.toFixed(1)}</b> ${b[1]}<button type="button" data-x="${i}" aria-label="Remove ${esc(p.name)}">×</button></div>`}).join("");
+const rows=[["Walkability index",p=>p.r.awi,1],...DOM.map(([k,n])=>[n,p=>p.r.dsc[k]==null?null:p.r.dsc[k]*100])];
+$("#cmp").innerHTML="<thead><tr><th></th>"+places.map(p=>`<th>${esc(p.name)}</th>`).join("")+"</tr></thead><tbody>"+rows.map(([n,f,t])=>{const v=places.map(f),mx=Math.max(...v.filter(x=>x!=null));
+return`<tr class="${t?"t":""}"><td>${n}</td>`+v.map(x=>`<td class="${places.length>1&&x==mx?"best":""}">${x==null?"n/a":x.toFixed(1)}</td>`).join("")+"</tr>"}).join("")+`<tr><td>Band</td>${places.map(p=>`<td>${band(p.r.awi)[1]}</td>`).join("")}</tr></tbody>`;
+$("#det").innerHTML=places.map(p=>{const d=p.r.diag;return`<details><summary>${esc(p.name)} · ${p.r.awi.toFixed(1)}</summary><div class="tw"><table><thead><tr><th>Metric</th><th>Raw value</th><th>Score</th><th>Weight</th></tr></thead><tbody>`+
+DOM.map(([k,n])=>`<tr class="d"><td>${n}</td><td></td><td>${p.r.dsc[k]==null?"n/a":(p.r.dsc[k]*100).toFixed(1)}</td><td></td></tr>`+p.r.M[k].map(m=>`<tr><td>${m[0]}</td><td>${fmt(m[1],/\(m\)/.test(m[0]))}</td><td>${m[2]==null?"n/a":(m[2]*100).toFixed(1)}</td><td>${m[3]}</td></tr>`).join("")).join("")+
+`</tbody></table></div><p class="note">Centre ${p.la.toFixed(5)}, ${p.lo.toFixed(5)} · street ${d.stKm.toFixed(1)} km · intersections ${d.nInt} · crossings ${d.cross} · trees ${d.trees} · places ${d.pois}${d.trees?"":" · no trees found"}${d.transit?"":" · no transit stops found"}</p></details>`}).join("")}
+$("#chips").onclick=e=>{const x=e.target.dataset.x;if(x!=null){places.splice(+x,1);if(!places.length){$("#res").classList.add("hide");$("#cnt").textContent=""}else{render();fit()}return}
+const c=e.target.closest(".chip");if(c){const p=places[+c.dataset.i];V.wx=p.m[0];V.wy=p.m[1];V.s=zFor(p);draw()}};
+// ---- map ----
+function setup(){const cv=$("#cv");if(ctx)return;ctx=cv.getContext("2d");new ResizeObserver(sz).observe(cv);sz();let dr=null,mv=0;
+cv.onpointerdown=e=>{dr=[e.clientX,e.clientY];mv=0;cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!dr)return;const dx=e.clientX-dr[0],dy=e.clientY-dr[1];mv+=Math.abs(dx)+Math.abs(dy);V.wx-=dx/V.s;V.wy-=dy/V.s;dr=[e.clientX,e.clientY];draw()};
+cv.onpointerup=e=>{dr=null;if(mv<5){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,i=places.findIndex(p=>{const[a,b]=sc(p.m);return Math.hypot(a-x,b-y)<22});if(i>=0){const c=[...document.querySelectorAll(".chip")].find(c=>+c.dataset.i==i);if(c)c.scrollIntoView({block:"nearest"});V.wx=places[i].m[0];V.wy=places[i].m[1];draw()}}};
+cv.addEventListener("wheel",e=>{e.preventDefault();const r=cv.getBoundingClientRect(),x=e.clientX-r.left-W/2,y=e.clientY-r.top-Hh/2,f=e.deltaY<0?1.25:.8,s=Math.min(256*2**19,Math.max(512,V.s*f));V.wx+=x/V.s-x/s;V.wy+=y/V.s-y/s;V.s=s;draw()},{passive:false});
+$("#zi").onclick=()=>{V.s=Math.min(256*2**19,V.s*1.6);draw()};$("#zo").onclick=()=>{V.s=Math.max(512,V.s/1.6);draw()};$("#fit").onclick=fit;$("#tl").onchange=draw}
+function sz(){const cv=$("#cv"),r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;Hh=r.height;cv.width=W*dpr;cv.height=Hh*dpr;draw()}
+const sc=q=>[(q[0]-V.wx)*V.s+W/2,(q[1]-V.wy)*V.s+Hh/2];
+const zFor=p=>Math.min(W,Hh)/(3.4*p.R/(40075016*Math.cos(p.la*Math.PI/180)));
+function fit(){if(!places.length)return;if(places.length==1){const p=places[0];V.wx=p.m[0];V.wy=p.m[1];V.s=zFor(p);return draw()}
+const xs=places.map(p=>p.m[0]),ys=places.map(p=>p.m[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);V.wx=(x0+x1)/2;V.wy=(y0+y1)/2;
+V.s=Math.min(zFor(places[0])/1.5,Math.min(W/Math.max((x1-x0)*1.6,1e-9),Hh/Math.max((y1-y0)*1.6,1e-9)));draw()}
+const TC_={};function tiles(){if(!$("#tl").checked)return;const z=Math.max(0,Math.min(18,Math.round(Math.log2(V.s/256)))),n=2**z,ts=V.s/n;
+for(let x=Math.floor((V.wx-W/2/V.s)*n);x<=Math.floor((V.wx+W/2/V.s)*n);x++)for(let y=Math.max(0,Math.floor((V.wy-Hh/2/V.s)*n));y<=Math.min(n-1,Math.floor((V.wy+Hh/2/V.s)*n));y++){
+const u=`https://tile.openstreetmap.org/${z}/${((x%n)+n)%n}/${y}.png`;let im=TC_[u];if(!im){im=TC_[u]=new Image();im.onload=draw;im.src=u}
+if(im.complete&&im.naturalWidth)ctx.drawImage(im,(x/n-V.wx)*V.s+W/2,(y/n-V.wy)*V.s+Hh/2,ts+.5,ts+.5)}}
+function draw(){if(!ctx)return;const cs=getComputedStyle(document.documentElement),g=n=>cs.getPropertyValue(n).trim();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=g("--card");ctx.fillRect(0,0,W,Hh);tiles();
+const tl=$("#tl").checked;ctx.lineJoin="round";
+for(const p of places){const mpp=40075016*Math.cos(p.la*Math.PI/180)/V.s,[cx,cy]=sc(p.m);
+for(const l of p.lines){ctx.strokeStyle=l.k?"#0b7a6b":(tl?"rgba(30,40,50,.55)":g("--mut"));ctx.lineWidth=l.k?1.6:1;ctx.beginPath();l.p.forEach((q,i)=>{const[x,y]=sc(q);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()}
+const b=band(p.r.awi);ctx.beginPath();ctx.arc(cx,cy,p.R/mpp,0,7);ctx.fillStyle=b[2]+"22";ctx.fill();ctx.strokeStyle=b[2];ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([])}
+for(const p of places){const[cx,cy]=sc(p.m),b=band(p.r.awi);ctx.beginPath();ctx.arc(cx,cy,19,0,7);ctx.fillStyle=b[2];ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#fff";ctx.stroke();
+ctx.font="700 14px system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#fff";ctx.strokeStyle="rgba(0,0,0,.45)";ctx.lineWidth=3;ctx.strokeText(p.r.awi.toFixed(0),cx,cy);ctx.fillText(p.r.awi.toFixed(0),cx,cy);
+ctx.font="600 13px system-ui,sans-serif";ctx.lineWidth=4;ctx.strokeStyle="rgba(255,255,255,.9)";ctx.fillStyle="#17232e";ctx.strokeText(p.name,cx,cy+32);ctx.fillText(p.name,cx,cy+32)}}
 </script></body></html>
